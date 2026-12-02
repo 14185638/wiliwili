@@ -47,7 +47,10 @@
         "window": "윈도우",
         "bottom_bar": "하단바",
         "ui_style": "UI 스타일",
-        "tv_osd": "TV 스타일 OSD 제어"
+        "tv_osd": "TV 스타일 게임패드 조작",
+        "input_mode": "게임패드 조작",
+        "input_classic": "원본",
+        "input_tv": "TV 스타일"
       },
       "others": {
         "header": "기타",
@@ -288,7 +291,25 @@
     "at": "@나 {} 에",
     "reply": "내 {} 에 답변하였음"
   },
+  "followed": {
+    "title": "팔로잉",
+    "live_now": "방송 중"
+  },
+  "user_space": {
+    "following_label": "팔로잉",
+    "follower_label": "팔로워",
+    "follow": "팔로우",
+    "following": "팔로잉",
+    "no_sign": "소개가 없습니다",
+    "uploads": "업로드",
+    "dynamics": "동영상",
+    "coming_soon": "출시 예정",
+    "open_failed": "사용자 공간을 열 수 없습니다"
+  },
   "mine": {
+    "account": {
+      "title": "내 계정"
+    },
     "login": {
       "check": "로그인 정보 확인 중...",
       "success": "로그인 성공",
@@ -346,6 +367,10 @@
     "speed": "속도",
     "replay": "다시 보기",
     "current_speed": "현재 속도 {}",
+    "danmaku_on": "Danmaku on",
+    "danmaku_off": "Danmaku off",
+    "return_home": "Returning home",
+    "back_hint": "Keep holding B to return home",
     "not_follow": "팔로우를 취소하겠습니까?",
     "coin": {
       "title": "코인",

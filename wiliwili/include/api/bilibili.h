@@ -60,6 +60,8 @@ class VideoDetailResult;                                         // 视频详情
 class VideoDetailAllResult;  // 更详细的视频详情，包括 分P、合集、推荐、评论
 class UserRelationStat;      // 用户关注/粉丝/黑名单 数量
 class UserRelationDetail;    // 与某用户的关系详情（是否关注等）
+class FollowedUserListResult;
+class FollowedLiveListResult;
 class UserDynamicCount;      // 用户动态的数量
 class UnixTimeResult;
 class CollectionListResultWrapper;        // 用户收藏列表
@@ -135,6 +137,16 @@ public:
     static void get_user_relation_detail(const std::string& mid,
                                          const std::function<void(UserRelationDetail)>& callback = nullptr,
                                          const ErrorCallback& error                               = nullptr);
+
+    /// 获取用户关注列表
+    static void get_user_followings(uint64_t mid, int pn, int ps,
+                                    const std::function<void(FollowedUserListResult)>& callback = nullptr,
+                                    const ErrorCallback& error = nullptr);
+
+    /// 获取当前账号正在直播的关注用户
+    static void get_live_followings(int page, int page_size,
+                                    const std::function<void(FollowedLiveListResult)>& callback = nullptr,
+                                    const ErrorCallback& error = nullptr);
 
     /// 获取用户动态的数量
     static void get_user_dynamic_count(const std::string& mid,

@@ -14,6 +14,8 @@
 #include "activity/gallery_activity.hpp"
 #include "activity/dlna_activity.hpp"
 #include "activity/dynamic_activity.hpp"
+#include "activity/user_space_activity.hpp"
+#include "activity/followed_list_activity.hpp"
 #include "fragment/mine_collection_video_list.hpp"
 #include "fragment/inbox_view.hpp"
 #include "utils/activity_helper.hpp"
@@ -107,6 +109,50 @@ void Intent::openHint() { brls::Application::pushActivity(new HintActivity()); }
 void Intent::openMain() {
     auto activity = new MainActivity();
     brls::Application::pushActivity(activity);
+}
+
+void Intent::returnHome() {
+    auto stack = brls::Application::getActivitiesStack();
+    if (stack.empty() || dynamic_cast<MainActivity*>(stack.back()) || stack.size() <= 1)
+        return;
+    brls::Application::popActivity(
+        brls::TransitionAnimation::NONE,
+        []() { Intent::returnHome(); });
+}
+
+void Intent::openUserSpace(uint64_t mid) {
+    auto stack = brls::Application::getActivitiesStack();
+    if (!stack.empty() &&
+        dynamic_cast<UserSpaceActivity*>(stack.back()) != nullptr)
+        return;
+
+    auto activity = new UserSpaceActivity(mid);
+    try {
+        brls::Application::pushActivity(
+            activity, brls::TransitionAnimation::NONE);
+    } catch (const std::exception& error) {
+        brls::Logger::error(
+            "Failed to open user space {}: {}", mid, error.what());
+        delete activity;
+        brls::Application::unblockInputs();
+        brls::Application::notify(
+            "wiliwili/user_space/open_failed"_i18n);
+    } catch (...) {
+        brls::Logger::error("Failed to open user space {}", mid);
+        delete activity;
+        brls::Application::unblockInputs();
+        brls::Application::notify(
+            "wiliwili/user_space/open_failed"_i18n);
+    }
+}
+
+void Intent::openFollowedList(uint64_t mid) {
+    auto stack = brls::Application::getActivitiesStack();
+    if (!stack.empty() &&
+        dynamic_cast<FollowedListActivity*>(stack.back()) != nullptr)
+        return;
+    auto activity = new FollowedListActivity(mid);
+    brls::Application::pushActivity(activity, brls::TransitionAnimation::NONE);
 }
 
 void Intent::openGallery(const std::vector<std::string>& data) {

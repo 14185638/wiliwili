@@ -16,6 +16,7 @@
 #include "bilibili/result/mine_collection_result.h"
 #include "bilibili/result/mine_bangumi_result.h"
 #include "bilibili/result/mine_result.h"
+#include "bilibili/result/follow_result.h"
 #include "bilibili/result/mine_history_result.h"
 #include "bilibili/result/mine_later_result.h"
 
@@ -133,6 +134,33 @@ void BilibiliClient::get_user_dynamic_count(const std::string& mid,
                                             const std::function<void(UserDynamicCount)>& callback,
                                             const ErrorCallback& error) {
     HTTP::getResultAsync<UserDynamicCount>(Api::UserDynamicStat, {{"uid_str", mid}}, callback, error);
+}
+
+void BilibiliClient::get_user_followings(
+    uint64_t mid, int pn, int ps,
+    const std::function<void(FollowedUserListResult)>& callback,
+    const ErrorCallback& error) {
+    HTTP::getResultAsync<FollowedUserListResult>(
+        Api::UserFollowings,
+        {{"vmid", std::to_string(mid)},
+         {"pn", std::to_string(pn)},
+         {"ps", std::to_string(ps)},
+         {"order", "desc"},
+         {"order_type", ""}},
+        callback, error);
+}
+
+void BilibiliClient::get_live_followings(
+    int page, int page_size,
+    const std::function<void(FollowedLiveListResult)>& callback,
+    const ErrorCallback& error) {
+    HTTP::getResultAsync<FollowedLiveListResult>(
+        Api::LiveFollowings,
+        {{"page", std::to_string(page)},
+         {"page_size", std::to_string(page_size)},
+         {"ignoreRecord", "1"},
+         {"hit_ab", "true"}},
+        callback, error);
 }
 
 void BilibiliClient::get_user_cards(const std::vector<std::string>& uids,

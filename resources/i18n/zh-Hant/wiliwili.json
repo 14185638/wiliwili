@@ -49,7 +49,10 @@
         "window": "視窗",
         "bottom_bar": "底部提示欄",
         "ui_style": "介面風格",
-        "tv_osd": "電視風格播放器",
+        "tv_osd": "類電視手柄操作",
+        "input_mode": "手柄操作模式",
+        "input_classic": "原版",
+        "input_tv": "類電視版",
         "live_sidebar_count": "直播間側邊欄彈幕數量",
         "live_sidebar_hide": "隱藏側邊欄"
       },
@@ -292,7 +295,25 @@
     "at": "在{}中@了我",
     "reply": "回復我的{}"
   },
+  "followed": {
+    "title": "我的關注",
+    "live_now": "正在直播"
+  },
+  "user_space": {
+    "following_label": "關注",
+    "follower_label": "粉絲",
+    "follow": "關注",
+    "following": "已關注",
+    "no_sign": "這個人很懶，什麼都沒有寫",
+    "uploads": "投稿",
+    "dynamics": "動態",
+    "coming_soon": "即將上線",
+    "open_failed": "UP 主空間暫時無法開啟"
+  },
   "mine": {
+    "account": {
+      "title": "我的帳戶"
+    },
     "login": {
       "check": "檢查登入資訊...",
       "success": "登入成功",
@@ -350,6 +371,10 @@
     "speed": "倍速",
     "replay": "重播",
     "current_speed": "{} 倍速播放中",
+    "danmaku_on": "彈幕已開啟",
+    "danmaku_off": "彈幕已關閉",
+    "return_home": "正在返回首頁",
+    "back_hint": "繼續按住 B 返回首頁",
     "not_follow": "取消關注？",
     "coin": {
       "title": "硬幣",

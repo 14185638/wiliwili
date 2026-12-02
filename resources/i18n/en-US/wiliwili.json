@@ -49,7 +49,10 @@
         "window": "Window",
         "bottom_bar": "Bottom bar",
         "ui_style": "UI style",
-        "tv_osd": "TV style OSD control",
+        "tv_osd": "TV-style gamepad controls",
+        "input_mode": "Gamepad controls",
+        "input_classic": "Original",
+        "input_tv": "TV-style",
         "live_sidebar_count": "Live Sidebar Danmaku Count",
         "live_sidebar_hide": "Hide Sidebar"
       },
@@ -292,7 +295,25 @@
     "at": "@me at {}",
     "reply": "replied to my {}"
   },
+  "followed": {
+    "title": "Following",
+    "live_now": "Live now"
+  },
+  "user_space": {
+    "following_label": "Following",
+    "follower_label": "Followers",
+    "follow": "Follow",
+    "following": "Following",
+    "no_sign": "No signature",
+    "uploads": "Uploads",
+    "dynamics": "Dynamics",
+    "coming_soon": "Coming soon",
+    "open_failed": "Unable to open this user space"
+  },
   "mine": {
+    "account": {
+      "title": "My account"
+    },
     "login": {
       "check": "Checking login info...",
       "success": "Login success",
@@ -350,6 +371,10 @@
     "speed": "Speed",
     "replay": "Replay",
     "current_speed": "Current speed {}",
+    "danmaku_on": "Danmaku on",
+    "danmaku_off": "Danmaku off",
+    "return_home": "Returning home",
+    "back_hint": "Keep holding B to return home",
     "not_follow": "Cancel following?",
     "coin": {
       "title": "Coin",

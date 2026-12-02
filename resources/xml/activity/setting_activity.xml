@@ -185,8 +185,8 @@
                             <brls:BooleanCell
                                     id="cell/tvSearch"/>
 
-                            <brls:BooleanCell
-                                    id="cell/tvOSD"/>
+                            <BiliSelectorCell
+                                    id="cell/inputMode"/>
                         </brls:Box>
                         <brls:Header
                                 width="auto"

@@ -41,7 +41,10 @@
       },
       "ui": {
         "header": "UI",
-        "tv_osd": "TV style OSD control"
+        "tv_osd": "TVスタイルのゲームパッド操作",
+        "input_mode": "ゲームパッド操作",
+        "input_classic": "オリジナル",
+        "input_tv": "TVスタイル"
       },
       "others": {
         "header": "すぬ他",
@@ -248,7 +251,25 @@
     "all": "まじりぬ活動",
     "refresh": "リスト更新"
   },
+  "followed": {
+    "title": "フォロー中",
+    "live_now": "ライブ配信中"
+  },
+  "user_space": {
+    "following_label": "フォロー",
+    "follower_label": "フォロワー",
+    "follow": "フォロー",
+    "following": "フォロー中",
+    "no_sign": "自己紹介はありません",
+    "uploads": "投稿",
+    "dynamics": "動画",
+    "coming_soon": "近日公開",
+    "open_failed": "ユーザーページを開けません"
+  },
   "mine": {
+    "account": {
+      "title": "アカウント"
+    },
     "login": {
       "check": "ログイン情報確認そーいびーん...",
       "success": "ログインんかいでぃかさびたん",
@@ -306,6 +327,10 @@
     "speed": "速度",
     "replay": "リプレイ",
     "current_speed": "現在ぬ速度 {}",
+    "danmaku_on": "Danmaku on",
+    "danmaku_off": "Danmaku off",
+    "return_home": "Returning home",
+    "back_hint": "Keep holding B to return home",
     "not_follow": "フォローキャンセルさびーが？",
     "coin": {
       "title": "コイン",

@@ -2,6 +2,7 @@
 // Created by fang on 2022/4/23.
 //
 
+#include <algorithm>
 #include <limits>
 #include <cmath>
 
@@ -62,7 +63,9 @@ VideoView::VideoView() {
     this->setHideHighlightBackground(true);
     this->setHideClickAnimation(true);
 
-    setTvControlMode(ProgramConfig::instance().getBoolOption(SettingItem::PLAYER_OSD_TV_MODE));
+    setTvControlMode(
+        ProgramConfig::instance().getStringOptionIndex(
+            SettingItem::PLAYER_INPUT_MODE) == 1);
 
     input = brls::Application::getPlatform()->getInputManager();
 
@@ -82,6 +85,10 @@ VideoView::VideoView() {
 
     // 快退
     auto rewindFunc = [this](...) -> bool {
+        if (isTvControlMode && this->isFullscreen()) {
+            this->changePlaybackSpeed(-1);
+            return true;
+        }
         CHECK_OSD(true);
         seeking_range -= getSeekRange(seeking_range);
         this->requestSeeking(seeking_range);
@@ -93,6 +100,10 @@ VideoView::VideoView() {
         this->registerAction(
             "\uE08E", brls::ControllerButton::BUTTON_RB,
             [this](brls::View* view) -> bool {
+                if (isTvControlMode && this->isFullscreen()) {
+                    this->changePlaybackSpeed(1);
+                    return true;
+                }
                 CHECK_OSD(true);
                 auto& state  = brls::Application::getControllerState();
                 bool buttonY =
@@ -444,16 +455,14 @@ VideoView::VideoView() {
     this->registerAction(
         "cancel", brls::ControllerButton::BUTTON_B,
         [this](brls::View* view) -> bool {
+            if (isTvControlMode) return true;
             if (is_osd_lock) {
                 this->toggleOSD();
-                return true;
-            }
-            if (this->isFullscreen()) {
-                if (isTvControlMode && isOSDShown()) {
+            } else if (this->isFullscreen()) {
+                if (isOSDShown())
                     this->toggleOSD();
-                    return true;
-                }
-                this->setFullScreen(false);
+                else
+                    this->setFullScreen(false);
             } else {
                 this->dismiss();
             }
@@ -464,11 +473,12 @@ VideoView::VideoView() {
     this->registerAction("wiliwili/player/fs"_i18n, brls::ControllerButton::BUTTON_A, [this](brls::View* view) {
         CHECK_OSD(false);
         if (this->isFullscreen()) {
-            this->showOSD(true);
             if (isTvControlMode) {
-                // 焦点设置在默认位置
+                if (!isOSDShown()) this->togglePlay();
+                this->showOSD(true);
                 brls::sync([this]() { brls::Application::giveFocus(this); });
             } else {
+                this->showOSD(true);
                 // 直接切换播放状态
                 this->togglePlay();
             }
@@ -541,28 +551,31 @@ void VideoView::requestBrightness(float brightness) {
     setCenterHintText(fmt::format("{} %", (int)(brightness * 100)));
 }
 
-void VideoView::requestSeeking(int seek, int delay) {
+void VideoView::requestSeeking(int seek, int delay, bool showControls) {
     if (getRealDuration() <= 0) {
         seeking_range = 0;
         is_seeking    = false;
         return;
     }
-    double progress = (this->mpvCore->playback_time + seek) / getRealDuration();
+    const double duration = getRealDuration();
+    const double current = this->mpvCore->playback_time;
+    const double target =
+        std::clamp(current + seek, 0.0, duration);
+    seek = (int)std::lround(target - current);
+    const double progress = target / duration;
 
-    if (progress < 0) {
-        progress = 0;
-        seek     = (int64_t)this->mpvCore->playback_time * -1;
-    } else if (progress > 1) {
-        progress = 1;
-        seek     = getRealDuration();
-    }
-
-    showOSD(false);
+    if (showControls) showOSD(false);
     if (osdCenterBox2->getVisibility() != brls::Visibility::VISIBLE) {
         showCenterHint();
         setCenterHintIcon("svg/arrow-left-right.svg");
     }
-    setCenterHintText(fmt::format("{:+d} s", seek));
+    if (showControls) {
+        setCenterHintText(fmt::format("{:+d} s", seek));
+    } else {
+        setCenterHintText(fmt::format(
+            "{} / {}", wiliwili::sec2Time(getRealDuration() * progress),
+            wiliwili::sec2Time(getRealDuration())));
+    }
     osdSlider->setProgress((float)progress);
     leftStatusLabel->setText(wiliwili::sec2Time(getRealDuration() * progress));
 
@@ -574,25 +587,26 @@ void VideoView::requestSeeking(int seek, int delay) {
         is_seeking    = false;
         if (seek == 0) return;
         mpvCore->seekRelative(seek);
-        showOSD(true);
+        if (showControls) showOSD(true);
     } else {
         // 延迟触发跳转进度
         is_seeking = true;
         ASYNC_RETAIN
-        seeking_iter = brls::delay(delay, [ASYNC_TOKEN, seek]() {
+        seeking_iter = brls::delay(delay, [ASYNC_TOKEN, seek, showControls]() {
             ASYNC_RELEASE
             this->hideCenterHint();
             seeking_range = 0;
             is_seeking    = false;
             if (seek == 0) return;
             mpvCore->seekRelative(seek);
-            showOSD(true);
+            if (showControls) showOSD(true);
         });
     }
 }
 
 VideoView::~VideoView() {
     brls::Logger::debug("trying delete VideoView...");
+    brls::cancelDelay(tvToastTimer);
     this->unRegisterMpvEvent();
     APP_E->unsubscribe(customEventSubscribeID);
     brls::Logger::debug("Delete VideoView done");
@@ -713,6 +727,11 @@ void VideoView::draw(NVGcontext* vg, float x, float y, float width, float height
 
     // center hint
     osdCenterBox2->frame(ctx);
+
+    if (playbackToast->getVisibility() == brls::Visibility::VISIBLE)
+        playbackToast->frame(ctx);
+    if (playbackNotice->getVisibility() == brls::Visibility::VISIBLE)
+        playbackNotice->frame(ctx);
 
     // draw video profile
     videoProfile->frame(ctx);
@@ -915,6 +934,13 @@ void VideoView::toggleDanmaku() {
     DanmakuCore::DANMAKU_ON = !DanmakuCore::DANMAKU_ON;
     this->refreshDanmakuIcon();
     DanmakuCore::save();
+    if (isTvControlMode) {
+        this->showPlaybackToast(
+            DanmakuCore::DANMAKU_ON
+                ? "wiliwili/player/danmaku_on"_i18n
+                : "wiliwili/player/danmaku_off"_i18n,
+            false);
+    }
 }
 
 void VideoView::toggleOSD() {
@@ -1055,9 +1081,54 @@ void VideoView::setTvControlMode(bool state) {
     isTvControlMode = state;
     // 直播模式下不显示进度条
     _setTvControlMode(isTvControlMode && !isLiveMode);
+    if (!state) {
+        tvBWasPressed = false;
+        tvBLongTriggered = false;
+        tvAdjustingVolume = false;
+        tvSeekingWithLeftStick = false;
+    }
 }
 
 bool VideoView::getTvControlMode() const { return isTvControlMode; }
+
+void VideoView::changePlaybackSpeed(int direction) {
+    static constexpr float speeds[] = {0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f};
+    constexpr int speedCount = sizeof(speeds) / sizeof(speeds[0]);
+
+    int selected = 2;
+    const float current = MPVCore::instance().getSpeed();
+    float nearest = std::numeric_limits<float>::max();
+    for (int i = 0; i < speedCount; ++i) {
+        const float distance = fabsf(current - speeds[i]);
+        if (distance < nearest) {
+            nearest = distance;
+            selected = i;
+        }
+    }
+    selected = std::clamp(selected + direction, 0, speedCount - 1);
+    this->setSpeed(speeds[selected]);
+    this->showPlaybackToast(fmt::format("{:.2f}x", speeds[selected]), true);
+}
+
+void VideoView::showPlaybackToast(const std::string& text, bool prominent) {
+    brls::cancelDelay(tvToastTimer);
+    playbackToast->setVisibility(brls::Visibility::GONE);
+    playbackNotice->setVisibility(brls::Visibility::GONE);
+    if (prominent) {
+        playbackToastLabel->setText(text);
+        playbackToast->setVisibility(brls::Visibility::VISIBLE);
+    } else {
+        playbackNoticeLabel->setText(text);
+        playbackNotice->setVisibility(brls::Visibility::VISIBLE);
+    }
+    tvToastHideTime = brls::getCPUTimeUsec() + 1600000;
+    tvToastTimer = brls::delay(1600, [this]() {
+        playbackToast->setVisibility(brls::Visibility::GONE);
+        playbackNotice->setVisibility(brls::Visibility::GONE);
+        tvToastHideTime = 0;
+        tvToastTimer = 0;
+    });
+}
 
 void VideoView::_setTvControlMode(bool state) {
     btnToggle->setCustomNavigationRoute(brls::FocusDirection::RIGHT, state ? osdSlider : iconBox);
@@ -1372,7 +1443,214 @@ brls::View* VideoView::getNextFocus(brls::FocusDirection direction, View* curren
     return brls::Box::getNextFocus(direction, currentView);
 }
 
+void VideoView::processTvGamepad(const brls::ControllerState& state) {
+    const auto stack = brls::Application::getActivitiesStack();
+    if (!isTvControlMode || stack.empty() ||
+        this->getParentActivity() != stack.back()) {
+        tvBWasPressed = false;
+        tvBLongTriggered = false;
+        tvAdjustingVolume = false;
+        tvSeekingWithLeftStick = false;
+        return;
+    }
+
+    const brls::Time now = brls::getCPUTimeUsec();
+    const bool bPressed = state.buttons[brls::BUTTON_B];
+
+    if (is_osd_lock) {
+        if (bPressed && !tvBWasPressed) this->toggleOSDLock();
+        tvBWasPressed = bPressed;
+        tvAdjustingVolume = false;
+        tvSeekingWithLeftStick = false;
+        return;
+    }
+
+    if (bPressed) {
+        if (!tvBWasPressed) {
+            tvBWasPressed = true;
+            tvBPressStarted = now;
+            tvBLongTriggered = false;
+            tvBHintShown = false;
+        } else if (!tvBLongTriggered &&
+                   now - tvBPressStarted >= TV_B_LONG_PRESS_USEC) {
+            tvBLongTriggered = true;
+            this->showPlaybackToast("wiliwili/player/return_home"_i18n, true);
+            Intent::returnHome();
+            return;
+        } else if (!tvBLongTriggered && !tvBHintShown &&
+                   now - tvBPressStarted >= TV_B_LONG_PRESS_USEC / 2 &&
+                   now - tvBPressStarted < TV_B_LONG_PRESS_USEC) {
+            tvBHintShown = true;
+            this->showPlaybackToast("wiliwili/player/back_hint"_i18n, true);
+        }
+    } else if (tvBWasPressed) {
+        tvBWasPressed = false;
+        tvBHintShown = false;
+        if (tvBLongTriggered) {
+            tvBLongTriggered = false;
+            return;
+        }
+
+        playbackToast->setVisibility(brls::Visibility::GONE);
+        brls::cancelDelay(tvToastTimer);
+        tvToastTimer = 0;
+        if (!this->isFullscreen()) {
+            tvLastBShortPress = 0;
+            this->dismiss();
+        } else if (this->isOSDShown()) {
+            if (tvLastBShortPress > 0 &&
+                now - tvLastBShortPress <= TV_B_DOUBLE_PRESS_USEC) {
+                tvLastBShortPress = 0;
+                this->setFullScreen(false);
+            } else {
+                tvLastBShortPress = 0;
+                this->hideOSD();
+            }
+        } else {
+            if (tvLastBShortPress > 0 &&
+                now - tvLastBShortPress <= TV_B_DOUBLE_PRESS_USEC) {
+                tvLastBShortPress = 0;
+                this->setFullScreen(false);
+            } else {
+                tvLastBShortPress = now;
+                this->showOSD(true);
+                brls::Application::giveFocus(this->getDefaultFocus());
+            }
+        }
+    }
+
+    if (!this->isFullscreen() || isLiveMode) {
+        tvAdjustingVolume = false;
+        tvSeekingWithLeftStick = false;
+        return;
+    }
+
+    const float rightX = state.axes[brls::RIGHT_X];
+    const float rightY = -state.axes[brls::RIGHT_Y];
+    const float rightMagnitude = sqrtf(rightX * rightX + rightY * rightY);
+    const float absRightX = fabsf(rightX);
+    const float absRightY = fabsf(rightY);
+    const bool verticalIntent =
+        rightMagnitude > TV_VOLUME_DEADZONE &&
+        absRightY > absRightX * 1.35f;
+    if (!tvAdjustingVolume && verticalIntent) {
+        tvAdjustingVolume = true;
+        tvRightStickVolume = MPVCore::instance().volume;
+        tvRightStickStrength = 0.0f;
+        tvRightStickLastUpdate = now;
+    }
+    if (tvAdjustingVolume) {
+        if (rightMagnitude < TV_VOLUME_RELEASE ||
+            absRightY < absRightX * 0.95f) {
+            tvAdjustingVolume = false;
+            tvRightStickStrength = 0.0f;
+            ProgramConfig::instance().setSettingItem(
+                SettingItem::PLAYER_VOLUME, MPVCore::VIDEO_VOLUME);
+        } else {
+            float delta = (now - tvRightStickLastUpdate) / 1000000.0f;
+            if (delta > 0.1f) delta = 0.1f;
+            tvRightStickLastUpdate = now;
+            const float target = std::clamp(
+                (absRightY - TV_VOLUME_DEADZONE) /
+                    (1.0f - TV_VOLUME_DEADZONE),
+                0.0f, 1.0f);
+            tvRightStickStrength +=
+                (target - tvRightStickStrength) * fminf(1.0f, delta * 8.0f);
+            const float rate =
+                2.5f + tvRightStickStrength * tvRightStickStrength * 22.5f;
+            tvRightStickVolume += rightY * rate * delta;
+            tvRightStickVolume =
+                std::clamp(tvRightStickVolume, 0.0f, 100.0f);
+            this->requestVolume((int)std::lround(tvRightStickVolume), 650);
+        }
+    }
+
+    const float leftX = state.axes[brls::LEFT_X];
+    const float leftY = state.axes[brls::LEFT_Y];
+    const float leftMagnitude = sqrtf(leftX * leftX + leftY * leftY);
+    const float absLeftX = fabsf(leftX);
+    const float absLeftY = fabsf(leftY);
+    if (!this->isOSDShown() && !tvSeekingWithLeftStick &&
+        absLeftX > TV_STICK_DEADZONE) {
+        tvSeekingWithLeftStick = true;
+        tvSeekOffset = 0.0f;
+        tvSeekStrength = 0.0f;
+        tvSeekDirection = leftX < 0.0f ? -1.0f : 1.0f;
+        tvLastPreviewOffset = 0;
+        tvLeftStickLastUpdate = now;
+        brls::Application::giveFocus(this);
+    }
+
+    if (tvSeekingWithLeftStick) {
+        if (leftMagnitude < TV_STICK_RELEASE) {
+            const int seek = (int)std::lround(tvSeekOffset);
+            tvSeekingWithLeftStick = false;
+            tvSeekOffset = 0.0f;
+            tvSeekStrength = 0.0f;
+            tvSeekDirection = 0.0f;
+            tvLastPreviewOffset = 0;
+            this->requestSeeking(seek, VIDEO_SEEK_IMMEDIATELY, false);
+            return;
+        }
+
+        if (absLeftX > 0.09f)
+            tvSeekDirection = leftX < 0.0f ? -1.0f : 1.0f;
+        const float target = std::clamp(
+            absLeftX * (1.0f - absLeftY * 0.9f),
+            0.0f, 1.0f);
+        tvSeekStrength +=
+            (target - tvSeekStrength) * 0.22f;
+        float delta = (now - tvLeftStickLastUpdate) / 1000000.0f;
+        if (delta > 0.1f) delta = 0.1f;
+        tvLeftStickLastUpdate = now;
+        const float duration = getRealDuration();
+        const float normalizedRate =
+            tvSeekStrength * tvSeekStrength * 0.06f;
+        const float secondsPerSecond =
+            normalizedRate * duration + tvSeekStrength * 2.0f;
+        tvSeekOffset +=
+            tvSeekDirection * secondsPerSecond * delta;
+        const float targetTime = std::clamp(
+            (float)mpvCore->playback_time + tvSeekOffset,
+            0.0f, duration);
+        tvSeekOffset = targetTime - (float)mpvCore->playback_time;
+
+        const int previewSeek = (int)std::lround(tvSeekOffset);
+        if (previewSeek != tvLastPreviewOffset) {
+            tvLastPreviewOffset = previewSeek;
+            this->requestSeeking(previewSeek, 250, false);
+        }
+    }
+
+    if (!this->isOSDShown()) {
+        const bool up = state.buttons[brls::BUTTON_UP];
+        const bool down = state.buttons[brls::BUTTON_DOWN];
+        const bool left = state.buttons[brls::BUTTON_LEFT];
+        const bool right = state.buttons[brls::BUTTON_RIGHT];
+        if (up && !tvPrevDpadUp) this->toggleDanmaku();
+        if (left && !tvPrevDpadLeft)
+            APP_E->fire(VideoView::QUALITY_CHANGE, nullptr);
+        if (right && !tvPrevDpadRight) this->showPlayerSetting();
+        if (down && !tvPrevDpadDown) {
+            this->showOSD(true);
+            brls::Application::giveFocus(this->getDefaultFocus());
+        }
+        tvPrevDpadUp = up;
+        tvPrevDpadDown = down;
+        tvPrevDpadLeft = left;
+        tvPrevDpadRight = right;
+    } else {
+        tvPrevDpadUp = tvPrevDpadDown = tvPrevDpadLeft = tvPrevDpadRight = false;
+    }
+}
+
 void VideoView::buttonProcessing() {
+    const bool configuredTvMode =
+        ProgramConfig::instance().getStringOptionIndex(
+            SettingItem::PLAYER_INPUT_MODE) == 1;
+    if (configuredTvMode != isTvControlMode)
+        this->setTvControlMode(configuredTvMode);
+
     // 获取按键数据
     auto state           = brls::Application::getControllerState();
     auto speedUpShortcut = ShortcutHelper::getVideoSpeedUp();
@@ -1395,6 +1673,7 @@ void VideoView::buttonProcessing() {
         }
     }
     state.buttons[brls::BUTTON_RSB] |= shortcutPressed;
+    processTvGamepad(state);
 
     // 当OSD显示时上下左右切换选择按钮，持续显示OSD
     if (is_focus_on_osd && isOSDShown() &&

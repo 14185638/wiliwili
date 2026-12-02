@@ -11,6 +11,7 @@
 #include "utils/image_helper.hpp"
 #include "utils/config_helper.hpp"
 #include "utils/number_helper.hpp"
+#include "utils/activity_helper.hpp"
 
 #include "fragment/mine_collection.hpp"
 #include "fragment/mine_history.hpp"
@@ -141,21 +142,13 @@ void MineTab::onUserNotLogin() {
 }
 
 void MineTab::onUserInfo(const bilibili::UserResult& data) {
+    auto openMenu = [this](View*) -> bool {
+        this->openAccountMenu();
+        return true;
+    };
     boxGotoUserSpace->registerAction(
-        "hints/ok"_i18n, BUTTON_A,
-        [](View*) -> bool {
-            auto dialog = new brls::Dialog("wiliwili/mine/login/logout"_i18n);
-            dialog->addButton("hints/back"_i18n, []() {
-            });
-            dialog->addButton("hints/ok"_i18n, []() {
-                ProgramConfig::instance().setCookie({});
-                brls::Application::getPlatform()->exitToHomeMode(false);
-                Application::quit();
-            });
-            dialog->open();
-            return true;
-        },
-        false, false, SOUND_CLICK);
+        "hints/ok"_i18n, BUTTON_A, openMenu, false, false, SOUND_CLICK);
+    boxGotoUserSpace->registerClickAction(openMenu);
 
     ASYNC_RETAIN
     brls::sync([ASYNC_TOKEN, data]() {
@@ -170,6 +163,36 @@ void MineTab::onUserInfo(const bilibili::UserResult& data) {
 
         labelCoins->setText(fmt::format("{}", data.coins));
     });
+}
+
+void MineTab::openAccountMenu() {
+    const std::string mid = ProgramConfig::instance().getUserID();
+    if (mid.empty()) return;
+    uint64_t userMid = 0;
+    try {
+        userMid = std::stoull(mid);
+    } catch (const std::exception& error) {
+        brls::Logger::error("Invalid account id '{}': {}", mid, error.what());
+        brls::Application::notify(error.what());
+        return;
+    }
+
+    auto dialog = new brls::Dialog("wiliwili/mine/account/title"_i18n);
+    dialog->addButton("hints/cancel"_i18n, []() {});
+    dialog->addButton("wiliwili/followed/title"_i18n, [userMid]() {
+        Intent::openFollowedList(userMid);
+    });
+    dialog->addButton("wiliwili/mine/login/logout"_i18n, []() {
+        auto confirm = new brls::Dialog("wiliwili/mine/login/logout"_i18n);
+        confirm->addButton("hints/cancel"_i18n, []() {});
+        confirm->addButton("hints/ok"_i18n, []() {
+            ProgramConfig::instance().setCookie({});
+            brls::Application::getPlatform()->exitToHomeMode(false);
+            Application::quit();
+        });
+        confirm->open();
+    });
+    dialog->open();
 }
 
 void MineTab::onUserDynamicStat(const bilibili::UserDynamicCount& result) {

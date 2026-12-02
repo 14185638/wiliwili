@@ -24,13 +24,8 @@ ShareBox::ShareBox() {
 #if defined(__APPLE__) || defined(__linux__) || defined(_WIN32)
     this->registerClickAction([this](...) {
         if (this->action == "clipboard") {
-
-#if defined(__WINRT__)
-            //TODO use winrt Clipboard
-#else
-            clip::set_text(this->link);
+            brls::Application::getPlatform()->pasteToClipboard(this->link);
             this->eventClipboard.fire();
-#endif
         } else {
             brls::Application::getPlatform()->openBrowser(this->link);
             brls::Application::popActivity();

@@ -59,4 +59,6 @@ private:
     BRLS_BIND(brls::Label, labelDynamic, "mine/label/dynamic");
 
     loginStatusEvent loginCb;
+
+    void openAccountMenu();
 };

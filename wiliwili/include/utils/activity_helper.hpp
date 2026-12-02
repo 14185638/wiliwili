@@ -37,6 +37,13 @@ public:
 
     // 开启主页面
     static void openMain();
+    static void returnHome();
+
+    // 开启用户主页
+    static void openUserSpace(uint64_t mid);
+
+    // 开启完整关注列表
+    static void openFollowedList(uint64_t mid);
 
     // 浏览图片
     static void openGallery(const std::vector<std::string>& data);

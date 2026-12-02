@@ -364,10 +364,19 @@ void SettingActivity::onContentAvailable() {
                            TVSearchActivity::TV_MODE = value;
                        });
 
-    /// TV OSD Control Mode
-    cellTvOSD->init(
-        "wiliwili/setting/app/ui/tv_osd"_i18n, conf.getBoolOption(SettingItem::PLAYER_OSD_TV_MODE),
-        [](bool value) { ProgramConfig::instance().setSettingItem(SettingItem::PLAYER_OSD_TV_MODE, value); });
+    /// Gamepad input mode
+    auto inputMode = conf.getOptionData(SettingItem::PLAYER_INPUT_MODE);
+    cellInputMode->init(
+        "wiliwili/setting/app/ui/input_mode"_i18n,
+        {"wiliwili/setting/app/ui/input_classic"_i18n,
+         "wiliwili/setting/app/ui/input_tv"_i18n},
+        conf.getStringOptionIndex(SettingItem::PLAYER_INPUT_MODE),
+        [inputMode](int data) {
+            ProgramConfig::instance().setSettingItem(
+                SettingItem::PLAYER_INPUT_MODE,
+                inputMode.optionList[data]);
+            return true;
+        });
 
 /// Gamepad vibration
 #ifdef __SWITCH__

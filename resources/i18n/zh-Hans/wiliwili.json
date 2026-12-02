@@ -49,7 +49,10 @@
         "window": "窗口",
         "bottom_bar": "底部提示栏",
         "ui_style": "界面风格",
-        "tv_osd": "电视风格播放器",
+        "tv_osd": "类电视手柄操作",
+        "input_mode": "手柄操作模式",
+        "input_classic": "原版",
+        "input_tv": "类电视版",
         "live_sidebar_count": "直播间侧边栏弹幕数量",
         "live_sidebar_hide": "隐藏侧边栏"
       },
@@ -292,7 +295,25 @@
     "at": "在{}中@了我",
     "reply": "回复了我的{}"
   },
+  "followed": {
+    "title": "我的关注",
+    "live_now": "正在直播"
+  },
+  "user_space": {
+    "following_label": "关注",
+    "follower_label": "粉丝",
+    "follow": "关注",
+    "following": "已关注",
+    "no_sign": "这个人很懒，什么都没有写",
+    "uploads": "投稿",
+    "dynamics": "动态",
+    "coming_soon": "即将上线",
+    "open_failed": "UP 主空间暂时无法打开"
+  },
   "mine": {
+    "account": {
+      "title": "我的账户"
+    },
     "login": {
       "check": "检查登录信息...",
       "success": "登录成功",
@@ -350,6 +371,10 @@
     "speed": "倍速",
     "replay": "重播",
     "current_speed": "{} 倍速播放中",
+    "danmaku_on": "弹幕已开启",
+    "danmaku_off": "弹幕已关闭",
+    "return_home": "正在返回首页",
+    "back_hint": "继续按住 B 返回首页",
     "not_follow": "取消关注?",
     "coin": {
       "title": "投币",

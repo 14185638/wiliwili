@@ -1,0 +1,21 @@
+<brls:AppletFrame
+        headerHidden="true"
+        footerHidden="false">
+    <brls:Box
+            axis="column"
+            width="auto"
+            height="auto">
+        <brls:Header
+                title="@i18n/wiliwili/followed/title"/>
+        <RecyclingGrid
+                id="followed/list"
+                grow="1"
+                width="auto"
+                height="auto"
+                spanCount="1"
+                itemHeight="74"
+                preFetchLine="3"
+                paddingLeft="30"
+                paddingRight="30"/>
+    </brls:Box>
+</brls:AppletFrame>

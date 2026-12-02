@@ -157,6 +157,10 @@ public:
 
     bool getTvControlMode() const;
 
+    void changePlaybackSpeed(int direction);
+
+    void showPlaybackToast(const std::string& text, bool prominent);
+
     /// 设置播放时间 (左下角: 00:00:00/00:00:00 中左侧的值)
     void setStatusLabelLeft(const std::string& value);
 
@@ -323,6 +327,10 @@ private:
     BRLS_BIND(brls::Label, showEpisode, "show/episode");
     BRLS_BIND(brls::Label, speedHintLabel, "video/speed/hint/label");
     BRLS_BIND(brls::Box, speedHintBox, "video/speed/hint/box");
+    BRLS_BIND(brls::Box, playbackToast, "video/playback/toast");
+    BRLS_BIND(brls::Label, playbackToastLabel, "video/playback/toast/label");
+    BRLS_BIND(brls::Box, playbackNotice, "video/playback/notice");
+    BRLS_BIND(brls::Label, playbackNoticeLabel, "video/playback/notice/label");
     BRLS_BIND(brls::Box, btnToggle, "video/osd/toggle");
     // 底部菜单键
     BRLS_BIND(brls::Box, iconBox, "video/osd/icon/box");
@@ -346,6 +354,33 @@ private:
     bool is_osd_lock           = false;
     bool hide_lock_button      = false;
     bool is_focus_on_osd       = false;
+    bool tvBWasPressed         = false;
+    bool tvBLongTriggered      = false;
+    bool tvBHintShown          = false;
+    bool tvPrevDpadUp          = false;
+    bool tvPrevDpadDown        = false;
+    bool tvPrevDpadLeft        = false;
+    bool tvPrevDpadRight       = false;
+    bool tvAdjustingVolume     = false;
+    bool tvSeekingWithLeftStick = false;
+    float tvRightStickVolume   = 0.0f;
+    float tvRightStickStrength = 0.0f;
+    float tvSeekOffset         = 0.0f;
+    float tvSeekStrength       = 0.0f;
+    float tvSeekDirection      = 0.0f;
+    int tvLastPreviewOffset    = 0;
+    brls::Time tvBPressStarted = 0;
+    brls::Time tvLastBShortPress = 0;
+    brls::Time tvRightStickLastUpdate = 0;
+    brls::Time tvLeftStickLastUpdate = 0;
+    brls::Time tvToastHideTime = 0;
+    size_t tvToastTimer        = 0;
+    inline static constexpr float TV_STICK_DEADZONE = 0.24f;
+    inline static constexpr float TV_STICK_RELEASE = 0.15f;
+    inline static constexpr float TV_VOLUME_DEADZONE = 0.36f;
+    inline static constexpr float TV_VOLUME_RELEASE = 0.24f;
+    inline static constexpr brls::Time TV_B_LONG_PRESS_USEC = 1000000;
+    inline static constexpr brls::Time TV_B_DOUBLE_PRESS_USEC = 1000000;
     // 区别于视频的时长，当 real_duration 大于 0 时，播放器进度条的总时长以此为准而不是以视频的实际时长为准
     // 用于正确显示预览视频的进度条，比如付费电影的预览
     int real_duration          = 0;
@@ -361,7 +396,9 @@ private:
      * @param seek 相对跳转的进度值 单位秒，当值为 0 时取消跳转请求
      * @param delay 请求的延迟触发时间，当值为 0 时立刻跳转
      */
-    void requestSeeking(int seek, int delay = 400);
+    void requestSeeking(int seek, int delay = 400, bool showControls = true);
+
+    void processTvGamepad(const brls::ControllerState& state);
 
     bool is_seeking     = false;  // 是否正在请求跳转
     int seeking_range   = 0;      // 跳转的目标进度, 跳转结束后归零

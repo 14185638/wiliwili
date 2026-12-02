@@ -381,6 +381,54 @@
         </brls:Box>
     </brls:Box>
 
+    <brls:Box
+            id="video/playback/toast"
+            positionType="absolute"
+            positionTop="24"
+            width="100%"
+            height="auto"
+            visibility="gone"
+            alignItems="center"
+            justifyContent="center">
+        <brls:Box
+                backgroundColor="@theme/color/grey_2"
+                cornerRadius="8"
+                paddingLeft="18"
+                paddingRight="18"
+                paddingTop="8"
+                paddingBottom="8">
+            <brls:Label
+                    id="video/playback/toast/label"
+                    textColor="@theme/brls/text"
+                    fontSize="22"
+                    horizontalAlign="center"/>
+        </brls:Box>
+    </brls:Box>
+
+    <brls:Box
+            id="video/playback/notice"
+            positionType="absolute"
+            positionBottom="104"
+            width="100%"
+            height="auto"
+            visibility="gone"
+            alignItems="center"
+            justifyContent="center">
+        <brls:Box
+                backgroundColor="@theme/color/grey_2"
+                cornerRadius="7"
+                paddingLeft="16"
+                paddingRight="16"
+                paddingTop="8"
+                paddingBottom="8">
+            <brls:Label
+                    id="video/playback/notice/label"
+                    textColor="@theme/brls/text"
+                    fontSize="18"
+                    horizontalAlign="center"/>
+        </brls:Box>
+    </brls:Box>
+
     <VideoProfile
             id="video/profile"
             positionTop="12"

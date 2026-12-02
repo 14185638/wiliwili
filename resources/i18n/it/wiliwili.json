@@ -41,7 +41,10 @@
       },
       "ui": {
         "header": "UI",
-        "tv_osd": "TV style OSD control"
+        "tv_osd": "Controlli gamepad stile TV",
+        "input_mode": "Controlli gamepad",
+        "input_classic": "Originale",
+        "input_tv": "Stile TV"
       },
       "others": {
         "header": "Altri",
@@ -248,7 +251,25 @@
     "all": "All activities",
     "refresh": "Refresh list"
   },
+  "followed": {
+    "title": "Seguiti",
+    "live_now": "In diretta"
+  },
+  "user_space": {
+    "following_label": "Seguiti",
+    "follower_label": "Follower",
+    "follow": "Segui",
+    "following": "Seguito",
+    "no_sign": "Nessuna firma",
+    "uploads": "Video",
+    "dynamics": "Pubblicazioni",
+    "coming_soon": "Disponibile prossimamente",
+    "open_failed": "Impossibile aprire questo spazio utente"
+  },
   "mine": {
+    "account": {
+      "title": "Il mio account"
+    },
     "login": {
       "check": "Checking login info...",
       "success": "Login success",
@@ -306,6 +327,10 @@
     "speed": "Velocità",
     "replay": "Ripeti",
     "current_speed": "Velocità corrente: {0}",
+    "danmaku_on": "Danmaku on",
+    "danmaku_off": "Danmaku off",
+    "return_home": "Returning home",
+    "back_hint": "Keep holding B to return home",
     "not_follow": "Cancel following?",
     "coin": {
       "title": "Coin",
