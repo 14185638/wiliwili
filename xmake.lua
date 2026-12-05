@@ -1,4 +1,4 @@
-add_rules("mode.debug", "mode.release")
+﻿add_rules("mode.debug", "mode.release")
 
 
 option("sw")
@@ -127,7 +127,7 @@ package("mpv")
         os.cp("*.a", package:installdir("lib").."/")
         os.cp("*.dll", package:installdir("bin").."/")
         if package:is_plat("windows") then
-            -- 从 dll 里导出函数为 lib 文件，预编译自带 def 文件格式不正确，没法导出 lib
+            -- 浠?dll 閲屽鍑哄嚱鏁颁负 lib 鏂囦欢锛岄缂栬瘧鑷甫 def 鏂囦欢鏍煎紡涓嶆纭紝娌℃硶瀵煎嚭 lib
             if os.isfile("mpv.def") then
                 local def_context = io.readfile("mpv.def")
                 if not def_context:startswith("EXPORTS") then
@@ -157,7 +157,6 @@ else
 end
 add_requires("mpv", {configs={shared=true}})
 add_requires("cpr")
-add_requires("clip")
 add_requires("lunasvg")
 add_requires("opencc")
 add_requires("pystring")
@@ -219,7 +218,6 @@ target("wiliwili")
         "borealis",
         "mpv",
         "cpr",
-        "clip",
         "qr-code-generator",
         "lunasvg",
         "opencc",
