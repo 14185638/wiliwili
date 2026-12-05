@@ -180,7 +180,9 @@ void MineTab::openAccountMenu() {
     auto dialog = new brls::Dialog("wiliwili/mine/account/title"_i18n);
     dialog->addButton("hints/cancel"_i18n, []() {});
     dialog->addButton("wiliwili/followed/title"_i18n, [userMid]() {
-        Intent::openFollowedList(userMid);
+        // 必须等对话框关闭（popActivity 会把焦点还给上一页）之后再推新页面，
+        // 否则新页面拿到的焦点会被覆盖，表现为高亮框停在个人主页上。
+        brls::sync([userMid]() { Intent::openFollowedList(userMid); });
     });
     dialog->addButton("wiliwili/mine/login/logout"_i18n, []() {
         auto confirm = new brls::Dialog("wiliwili/mine/login/logout"_i18n);

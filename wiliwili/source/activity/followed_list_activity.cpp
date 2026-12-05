@@ -149,6 +149,9 @@ void FollowedListActivity::onContentAvailable() {
         "Cell", []() { return FollowedUserCell::create(); });
     recyclingGrid->onNextPage([this]() { requestPage(false); });
     recyclingGrid->setRefreshAction([this]() { requestPage(true); });
+    // 该页面多从弹窗菜单里进入，旧焦点会残留在上一个页面的 View 上，
+    // 导致首次进入时高亮框位置错误，这里显式接管焦点。
+    brls::Application::giveFocus(this->recyclingGrid);
     requestPage(true);
 }
 
@@ -187,6 +190,10 @@ void FollowedListActivity::requestPage(bool reset) {
                 } else {
                     recyclingGrid->setDataSource(
                         new DataSourceFollowedUsers(result, liveUsers));
+                    // 数据到位后再确认一次焦点仍在本页面内，防止被上一页抢走
+                    auto* focus = brls::Application::getCurrentFocus();
+                    if (!focus || focus->getParentActivity() != this)
+                        brls::Application::giveFocus(recyclingGrid);
                 }
                 const int itemCount = static_cast<int>(result.list.size());
                 const int shown = (requestPage - 1) * 50 + itemCount;

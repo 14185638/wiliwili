@@ -70,6 +70,8 @@ void UserSpaceActivity::onContentAvailable() {
     recyclingGrid->registerCell(
         "Cell", []() { return RecyclingGridItemRelatedVideoCard::create(); });
     recyclingGrid->onNextPage([this]() { requestUploads(false); });
+    // 从关注列表等弹窗/列表进入时显式接管焦点，避免高亮框停留在上一页
+    brls::Application::giveFocus(this->recyclingGrid);
 
     btnFollowBox->registerClickAction([this](brls::View*) {
         if (!DialogHelper::checkLogin()) return true;
