@@ -488,6 +488,24 @@ void ProgramConfig::load() {
         brls::Logger::info("Load config from: {}", path);
     }
 
+    // 一次性迁移：CDN 优化以往默认是“关闭”，现在默认改为“仅使用官方 CDN”。
+    // 老配置里存的 0（关闭）在执行一次迁移后提升为 1，之后用户手动改回关闭会被保留。
+    if (!this->setting.contains("cdn_optimize_migrated_v2")) {
+        auto cdn = this->setting.find("cdn_optimize");
+        bool needMigrate = false;
+        if (cdn == this->setting.end()) {
+            needMigrate = true;
+        } else if (cdn->is_number() && cdn->get<int>() == 0) {
+            needMigrate = true;
+        }
+        if (needMigrate) {
+            this->setting["cdn_optimize"] = 1;
+            brls::Logger::info("CDN optimize: migrate default to mirror_only");
+        }
+        this->setting["cdn_optimize_migrated_v2"] = true;
+        this->save();
+    }
+
     // 初始化代理
     // 默认加载环境变量
     const char* http_proxy  = getenv("http_proxy");
