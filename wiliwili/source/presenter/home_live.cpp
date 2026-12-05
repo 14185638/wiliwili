@@ -23,13 +23,10 @@ void HomeLiveRequest::requestData(int main, int sub, int page) {
     staticSub  = sub;
     staticPage = page;
 
-    if (main == 0 && sub == 0) {
-        // 使用 V1 接口访问，同时获取全站推荐与关注的直播
-        this->requestLiveList(main, sub, page);
-    } else {
-        // 使用 V2 接口访问，只访问指定分区的推荐
-        this->requestLiveListV2(main, sub, page);
-    }
+    // 说明：二级接口 /xlive/app-interface/v2/second/getList 现已对非登录态/常规请求返回
+    // -352（风控），而 feedV2 接口在指定 parent_area_id / area_id 时仍可正常返回，
+    // 因此所有分区统一走 V1 接口。
+    this->requestLiveList(main, sub, page);
 }
 
 void HomeLiveRequest::requestLiveList(int parent_area, int area, int page) {

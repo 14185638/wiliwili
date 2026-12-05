@@ -44,8 +44,33 @@ void BilibiliClient::dynamic_article(const unsigned int page, const std::string&
 
 void BilibiliClient::dynamic_up_list(const std::function<void(DynamicUpListResultWrapper)>& callback,
                                      const ErrorCallback& error) {
+    // portal 返回完整的“关注的 UP 主”列表（参考 web 端 / PiliPlus 首次加载），
+    // uplist 只返回有更新的增量数据，作为兜底。
+    auto requestUplist = [callback, error]() {
+        HTTP::getResultAsync<DynamicUpListResultWrapper>(
+            Api::DynamicUpListV2,
+            {
+                {"platform", "web"},
+                {"web_location", "333.1365"},
+            },
+            [callback](const DynamicUpListResultWrapper& wrapper) { callback(wrapper); }, error);
+    };
+
     HTTP::getResultAsync<DynamicUpListResultWrapper>(
-        Api::DynamicUpListV2, {}, [callback](const DynamicUpListResultWrapper& wrapper) { callback(wrapper); }, error);
+        Api::DynamicPortal,
+        {
+            {"platform", "web"},
+            {"up_list_more", "1"},
+            {"web_location", "333.1365"},
+        },
+        [callback, requestUplist](const DynamicUpListResultWrapper& wrapper) {
+            if (wrapper.items.empty()) {
+                requestUplist();
+            } else {
+                callback(wrapper);
+            }
+        },
+        [requestUplist](BILI_ERR) { requestUplist(); });
 }
 
 void BilibiliClient::be_agree_dynamic(const std::string& access_key, const std::string& id, bool is_like,
